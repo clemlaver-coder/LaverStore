@@ -6,63 +6,118 @@
 <title>Laver Store</title>
 <style>
   :root{
-    --bg:#0b0e1a;--bg2:#111530;--card:#161b33;--card2:#1c2240;--line:#2a3258;
-    --text:#f2f5ff;--muted:#9aa4c7;--accent:#5b8cff;--accent2:#8b5cf6;--ok:#34d399;--err:#f87171;
+    --bg:#ffffff;--text:#202124;--muted:#5f6368;--faint:#80868b;--line:#e8eaed;
+    --green:#01875f;--green-dark:#016c4d;--blue:#1a73e8;--err:#d93025;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%}
-  body{
-    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--text);
-    background:radial-gradient(1200px 600px at 15% -10%,#1e2a6b55,transparent),radial-gradient(900px 500px at 110% 10%,#5b21b655,transparent),var(--bg);
-    min-height:100%;
-  }
-  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px 14px;max-width:1180px;margin:0 auto}
-  .brand{display:flex;align-items:center;gap:14px}
-  .logo{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#5b8cff,#8b5cf6);display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;box-shadow:0 8px 24px #5b8cff44}
-  h1{font-size:22px;letter-spacing:.3px}
-  #sub{color:var(--muted);font-size:13px;margin-top:2px}
-  .actions{display:flex;gap:8px}
-  .ghost{background:#ffffff0d;border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;font-size:13px;cursor:pointer;transition:.15s}
-  .ghost:hover{background:#ffffff1a}
-  .tabs{display:flex;gap:8px;padding:4px 28px 6px;max-width:1180px;margin:0 auto;flex-wrap:wrap}
-  .tab{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer}
-  .tab.active{background:#5b8cff22;border-color:#5b8cff66;color:#cfe0ff}
-  main{max-width:1180px;margin:0 auto;padding:10px 28px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
-  .msg{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 10px;font-size:15px}
-  .msg button{margin-top:14px}
-  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
-  .top{display:flex;align-items:center;gap:12px}
-  .icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;flex:none}
-  .title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-  .title h2{font-size:17px;font-weight:650;overflow-wrap:anywhere}
-  .ver{font-size:11px;color:#cfe0ff;background:#5b8cff22;border:1px solid #5b8cff55;padding:2px 8px;border-radius:999px;white-space:nowrap}
-  .desc{color:var(--muted);font-size:13.5px;line-height:1.45;flex:1;overflow-wrap:anywhere}
-  .btns{display:flex;flex-direction:column;gap:10px}
-  .act{display:flex;flex-direction:column;gap:6px;min-width:0}
-  .btn{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-radius:11px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;color:#fff;text-align:left;transition:.15s;border:1px solid transparent}
-  .btn:hover{filter:brightness(1.1)}
-  .btn:disabled{opacity:.55;cursor:default;filter:none}
-  .btn.windows{background:linear-gradient(135deg,#2563eb,#4f7cff)}
-  .btn.portable{background:#2563eb33;border-color:#5b8cff66;color:#cfe0ff}
-  .btn.android{background:linear-gradient(135deg,#059669,#10b981)}
-  .btn .meta{font-size:11.5px;font-weight:500;opacity:.85;white-space:nowrap}
-  .jobbox{font-size:12.5px;color:var(--muted);min-height:0;line-height:1.4}
+  html,body{min-height:100%}
+  body{font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+  a{color:var(--blue)}
+
+  header{position:sticky;top:0;z-index:5;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;max-width:1228px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#5b8cff,#8b5cf6);display:grid;place-items:center;font-size:21px;font-weight:800;color:#fff;flex:none}
+  h1{font-size:20px;font-weight:600;letter-spacing:-.2px;line-height:1.15}
+  #sub{color:var(--muted);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .actions{display:flex;gap:8px;flex:none}
+  .ghost{background:#fff;border:1px solid var(--line);color:#3c4043;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:.15s}
+  .ghost:hover{background:#f1f3f4}
+
+  .tabs{display:flex;gap:8px;padding:2px 24px 16px;max-width:1228px;margin:0 auto;flex-wrap:wrap}
+  .tabs[hidden]{display:none}
+  .tab{background:#fff;border:1px solid var(--line);color:#3c4043;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:.15s}
+  .tab:hover{background:#f1f3f4}
+  .tab.active{background:#e8f0fe;border-color:#d2e3fc;color:#174ea6;font-weight:600}
+
+  main{max-width:1228px;margin:0 auto;padding:4px 24px 52px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+  .msg{grid-column:1/-1;text-align:center;color:var(--muted);padding:64px 10px;font-size:15px;line-height:1.6}
+  .msg button{margin-top:16px}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+  .card:hover,.card:focus-visible{box-shadow:0 6px 20px rgba(32,33,36,.14);border-color:#dadce0;outline:none}
+  .row{display:flex;align-items:center;gap:12px}
+  .icon{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff;flex:none}
+  .info{flex:1;min-width:0}
+  .info h2{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:12.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .desc{font-size:13.5px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+
+  .btn{display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;border-radius:999px;padding:13px 24px;font-size:15px;font-weight:600;cursor:pointer;color:#fff;text-align:left;background:var(--green);font-family:inherit;transition:.15s}
+  .btn:hover{background:var(--green-dark)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.small{flex:none;padding:8px 18px;font-size:13.5px}
+  .btn .meta{font-size:12.5px;font-weight:500;opacity:.9;white-space:nowrap}
+
+  .jobbox{font-size:12.5px;color:var(--muted);line-height:1.4}
   .jobbox:empty{display:none}
-  .bar{height:7px;border-radius:99px;background:#ffffff14;overflow:hidden;margin:8px 0 6px}
-  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5b8cff,#8b5cf6);border-radius:99px;transition:width .25s}
-  .jobbox.done{color:var(--ok)}
-  .jobbox.error{color:var(--err)}
+  .bar{height:6px;border-radius:99px;background:#e8eaed;overflow:hidden;margin:2px 0 6px}
+  .bar>i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .25s}
+  .jobbox.done{color:var(--green);font-weight:500}
+  .jobbox.error{color:var(--err);font-weight:500}
   .jobbox.done .bar,.jobbox.error .bar{display:none}
-  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1c2240ee;border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+
+  /* Page de description */
+  .back{width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:var(--text);font-size:20px;cursor:pointer;display:grid;place-items:center;margin:2px 0 4px -10px;font-family:inherit}
+  .back:hover{background:#f1f3f4}
+  .hero{display:flex;gap:20px;align-items:flex-start;padding:4px 0 18px}
+  .icon.big{width:88px;height:88px;border-radius:22px;font-size:38px;box-shadow:0 8px 22px rgba(32,33,36,.14)}
+  .hero-info{min-width:0;padding-top:2px}
+  .hero-info h1{font-size:26px;font-weight:700;letter-spacing:-.3px;line-height:1.15;overflow-wrap:anywhere}
+  .dev{display:inline-block;margin-top:4px;color:var(--green);font-size:14px;font-weight:600;text-decoration:none}
+  .dev:hover{text-decoration:underline}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fafafa;white-space:nowrap}
+  .installs{display:flex;flex-direction:column;gap:10px;padding:4px 0 24px;max-width:560px}
+  .act{display:flex;flex-direction:column;gap:6px}
+  .shots{padding:2px 0 24px}
+  .shots[hidden]{display:none}
+  .shots h3,.about h3{font-size:17px;font-weight:600;margin-bottom:10px}
+  .strip{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x mandatory}
+  .strip::-webkit-scrollbar{height:8px}
+  .strip::-webkit-scrollbar-thumb{background:#dadce0;border-radius:99px}
+  .shot{margin:0;flex:none;height:340px;min-width:180px;border-radius:16px;overflow:hidden;background:#f1f3f4;border:1px solid var(--line);scroll-snap-align:start;display:flex;align-items:center}
+  .shot img{height:100%;width:auto;max-width:720px;display:block;cursor:zoom-in}
+  .about{max-width:860px;padding:2px 0 10px}
+  .about .lead{font-size:14.5px;color:#3c4043;line-height:1.6;margin-bottom:14px}
+  .md{font-size:14px;color:#3c4043;line-height:1.65;overflow-wrap:anywhere}
+  .md h2{font-size:19px;color:var(--text);margin:18px 0 8px;font-weight:600}
+  .md h3{font-size:16px;color:var(--text);margin:16px 0 6px;font-weight:600}
+  .md h4,.md h5{font-size:14.5px;color:var(--text);margin:14px 0 6px;font-weight:600}
+  .md p{margin:0 0 10px}
+  .md ul,.md ol{margin:0 0 12px;padding-left:22px}
+  .md li{margin:3px 0}
+  .md code{background:#f1f3f4;padding:1px 5px;border-radius:5px;font-family:"Cascadia Code",Consolas,monospace;font-size:12.5px}
+  .md pre{background:#f8f9fa;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:0 0 12px}
+  .md pre code{background:none;padding:0;font-size:12.5px;white-space:pre}
+  .md a{color:var(--blue);text-decoration:none}
+  .md a:hover{text-decoration:underline}
+  .md blockquote{border-left:3px solid #dadce0;margin:0 0 12px;padding:2px 0 2px 12px;color:var(--muted)}
+  .md hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+  .ghlink{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:var(--green);font-weight:600;font-size:14px;text-decoration:none;border:1px solid #a8dab5;padding:9px 18px;border-radius:999px;transition:.15s}
+  .ghlink:hover{background:#e6f4ea}
+
+  #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:50;padding:24px;cursor:zoom-out}
+  #lightbox[hidden]{display:none}
+  #lightbox img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  #lightbox .close{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#202124;font-size:18px;cursor:pointer}
+
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#202124;color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;z-index:60}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  @media(max-width:600px){header{padding:18px 16px 10px}.tabs{padding:4px 16px}main{padding:10px 16px 30px}}
+
+  @media(max-width:640px){
+    header{padding:12px 16px}.tabs{padding:2px 16px 12px}main{padding:4px 16px 40px}
+    .grid{grid-template-columns:1fr}
+    .hero{gap:14px}.icon.big{width:72px;height:72px;border-radius:18px;font-size:30px}.hero-info h1{font-size:22px}
+    .shot{height:260px}
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
     <div class="logo">↓</div>
-    <div>
+    <div style="min-width:0">
       <h1>Laver Store</h1>
       <p id="sub">Applications de clemlaver-coder</p>
     </div>
@@ -74,11 +129,12 @@
 </header>
 <nav class="tabs" id="tabs"></nav>
 <main id="main"><div class="msg">Chargement des applications…</div></main>
+<div id="lightbox" hidden><img alt=""><button class="close" aria-label="Fermer">✕</button></div>
 <div id="toast"></div>
 
 <script>
 const $ = s => document.querySelector(s);
-const state = { apps: [], os: '', filter: 'all', loading: true, error: '', active: null };
+const state = { apps: [], os: '', filter: 'all', loading: true, error: '', view: 'home', current: null, job: null };
 const GRADS = [
   ['#5b8cff','#8b5cf6'], ['#06b6d4','#3b82f6'], ['#f59e0b','#ef4444'],
   ['#10b981','#059669'], ['#ec4899','#8b5cf6'], ['#f97316','#f59e0b'], ['#6366f1','#06b6d4']
@@ -101,7 +157,98 @@ function toast(text) {
 }
 function platformOf(app, p) { return app.assets.some(a => a.platform === p); }
 function tabCount(p) { return state.apps.filter(a => platformOf(a, p)).length; }
+function appByRepo(repo) { return state.apps.find(a => a.repo === repo); }
+function gradOf(app) { const i = Math.max(0, state.apps.indexOf(app)); return GRADS[i % GRADS.length]; }
+function safeUrl(u) {
+  u = String(u || '').trim();
+  return /^https?:\/\//i.test(u) ? u : '';
+}
 
+/* ---------- Markdown (README GitHub) ---------- */
+function mdInline(s) {
+  s = esc(s);
+  s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+  s = s.replace(/`([^`]+)`/g, (m, c) => '<code>' + c + '</code>');
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\)/g, (m, txt, url) => {
+    const u = safeUrl(url);
+    return u ? '<a href="' + u + '" target="_blank" rel="noopener">' + txt + '</a>' : txt;
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (m, a, u) => a + '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>');
+  return s;
+}
+function md(src) {
+  src = String(src || '').replace(/\r\n?/g, '\n');
+  const blocks = [];
+  src = src.replace(/```[^\n]*\n([\s\S]*?)```/g, (m, code) => {
+    const i = blocks.push('<pre><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>') - 1;
+    return '\n\u0000' + i + '\u0000\n';
+  });
+  src = src.replace(/<((?:https?:\/\/)[^>\s]+)>/g, '$1').replace(/<[^>]+>/g, '');
+  const out = [];
+  let para = [], list = null, quote = [];
+  const flushPara = () => {
+    if (!para.length) return;
+    let html = '';
+    for (let i = 0; i < para.length; i++) {
+      const t = para[i].t.replace(/\\$/, '').trim();
+      html += mdInline(t);
+      if (i < para.length - 1) html += para[i].br ? '<br>' : ' ';
+    }
+    out.push('<p>' + html + '</p>');
+    para = [];
+  };
+  const flushList = () => {
+    if (list) {
+      out.push('<' + list.tag + '>' + list.items.map(t => '<li>' + mdInline(t) + '</li>').join('') + '</' + list.tag + '>');
+      list = null;
+    }
+  };
+  const flushQuote = () => {
+    if (quote.length) { out.push('<blockquote>' + md(quote.join('\n')) + '</blockquote>'); quote = []; }
+  };
+  const flushAll = () => { flushPara(); flushList(); flushQuote(); };
+  for (const raw of src.split('\n')) {
+    const line = raw.replace(/\s+$/, '');
+    let m;
+    if ((m = line.match(/^\u0000(\d+)\u0000$/))) { flushAll(); out.push(blocks[+m[1]]); continue; }
+    if (/^\s*$/.test(line)) { flushAll(); continue; }
+    if (/^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line)) { flushAll(); out.push('<hr>'); continue; }
+    if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
+      flushAll();
+      const lv = Math.min(4, m[1].length) + 1;
+      out.push('<h' + lv + '>' + mdInline(m[2].replace(/\s+#+\s*$/, '')) + '</h' + lv + '>');
+      continue;
+    }
+    if ((m = line.match(/^\s*>\s?(.*)$/))) { flushPara(); flushList(); quote.push(m[1]); continue; }
+    if ((m = line.match(/^\s*[-*+]\s+(.*)$/))) {
+      flushPara(); flushQuote();
+      if (!list || list.tag !== 'ul') { flushList(); list = { tag: 'ul', items: [] }; }
+      list.items.push(m[1]);
+      continue;
+    }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+      flushPara(); flushQuote();
+      if (!list || list.tag !== 'ol') { flushList(); list = { tag: 'ol', items: [] }; }
+      list.items.push(m[1]);
+      continue;
+    }
+    // Suite d'un élément de liste (ligne indentée)
+    if (list && /^\s{2,}\S/.test(raw) && !/^\s*\d+[.)]\s/.test(raw) && !/^\s*[-*+]\s/.test(raw)) {
+      list.items[list.items.length - 1] += ' ' + line.trim();
+      continue;
+    }
+    flushList(); flushQuote();
+    para.push({ t: line, br: / {2,}$/.test(raw) || /\\$/.test(line) });
+  }
+  flushAll();
+  return out.join('\n');
+}
+
+/* ---------- Liste ---------- */
 function renderTabs() {
   const tabs = [
     ['all', 'Tout (' + state.apps.length + ')'],
@@ -112,23 +259,35 @@ function renderTabs() {
     `<button class="tab ${state.filter === k ? 'active' : ''}" data-tab="${k}">${label}</button>`).join('');
 }
 
-function assetButton(app, a) {
+function jobBox(key) { return `<div class="jobbox" data-job="${esc(key)}"></div>`; }
+
+function primaryAsset(app) { return app.assets[0]; }
+
+function cardHtml(app) {
+  const g = gradOf(app);
+  const a = primaryAsset(app);
   const key = app.repo + '|' + a.name;
-  const meta = `<span class="meta">${esc(fmtSize(a.size))}</span>`;
-  let btn;
-  if (a.platform === 'windows') {
-    if (a.kind === 'installer')
-      btn = `<button class="btn windows" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="windows" data-kind="installer" data-size="${a.size}"><span>⬇ Installer</span>${meta}</button>`;
-    else
-      btn = `<button class="btn portable" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="windows" data-kind="portable" data-size="${a.size}"><span>⬇ Installer (portable)</span>${meta}</button>`;
-  } else {
-    btn = `<button class="btn android" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="android" data-kind="apk" data-size="${a.size}"><span>⬇ Télécharger l'APK</span>${meta}</button>`;
-  }
-  return `<div class="act">${btn}<div class="jobbox" data-job="${esc(key)}"></div></div>`;
+  const plats = [];
+  if (platformOf(app, 'android')) plats.push('Android');
+  if (platformOf(app, 'windows')) plats.push('Windows');
+  const sub = [app.version ? 'v' + app.version : '', plats.join(', ')].filter(Boolean).join(' · ');
+  return `<article class="card" data-open="${esc(app.repo)}" tabindex="0">
+    <div class="row">
+      <div class="icon" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${esc((app.name || '?').charAt(0).toUpperCase())}</div>
+      <div class="info">
+        <h2>${esc(app.name)}</h2>
+        <div class="sub">${esc(sub)}</div>
+      </div>
+      <button class="btn small" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="${esc(a.platform)}" data-kind="${esc(a.kind)}" data-size="${a.size}">Installer</button>
+    </div>
+    <p class="desc">${esc(app.description)}</p>
+    ${jobBox(key)}
+  </article>`;
 }
 
-function renderMain() {
+function renderHome() {
   const main = $('#main');
+  main.className = '';
   if (state.loading) { main.innerHTML = '<div class="msg">Chargement des applications…</div>'; return; }
   if (state.error) {
     main.innerHTML = `<div class="msg">Impossible de charger la liste : ${esc(state.error)}<br><button class="ghost" id="retry">Réessayer</button></div>`;
@@ -137,24 +296,209 @@ function renderMain() {
   let apps = state.apps;
   if (state.filter !== 'all') apps = apps.filter(a => platformOf(a, state.filter));
   if (!apps.length) { main.innerHTML = '<div class="msg">Aucune application dans cette catégorie.</div>'; return; }
+  main.innerHTML = '<div class="grid">' + apps.map(cardHtml).join('') + '</div>';
+}
 
-  main.innerHTML = apps.map((app, i) => {
-    const g = GRADS[i % GRADS.length];
-    const assets = app.assets.filter(a => state.filter === 'all' || a.platform === state.filter);
-    return `<article class="card">
-      <div class="top">
-        <div class="icon" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${esc(app.name.charAt(0).toUpperCase())}</div>
-        <div class="title"><h2>${esc(app.name)}</h2><span class="ver">v${esc(app.version)}</span></div>
-      </div>
-      <p class="desc">${esc(app.description)}</p>
-      <div class="btns">${assets.map(a => assetButton(app, a)).join('')}</div>
-    </article>`;
+/* ---------- Page de description ---------- */
+function installButtons(app) {
+  return app.assets.map(a => {
+    const key = app.repo + '|' + a.name;
+    let label;
+    if (a.platform === 'windows') label = a.kind === 'installer' ? 'Installer' : 'Installer (version portable)';
+    else label = 'Télécharger l\u2019APK';
+    return `<div class="act">
+      <button class="btn" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="${esc(a.platform)}" data-kind="${esc(a.kind)}" data-size="${a.size}">
+        <span>${label}</span><span class="meta">${esc(fmtSize(a.size))}</span>
+      </button>
+      ${jobBox(key)}
+    </div>`;
   }).join('');
 }
 
+function renderDetail() {
+  const main = $('#main');
+  const app = appByRepo(state.current);
+  if (!app) { state.view = 'home'; renderHome(); return; }
+  const g = gradOf(app);
+  const shots = app.screenshots || [];
+  let totalSize = 0;
+  for (const a of app.assets) totalSize += a.size || 0;
+  const chips = [];
+  if (app.version) chips.push('v' + app.version);
+  if (platformOf(app, 'android')) chips.push('Android');
+  if (platformOf(app, 'windows')) chips.push('Windows');
+  if (totalSize) chips.push(fmtSize(totalSize));
+
+  main.className = 'detail';
+  main.innerHTML = `
+    <button class="back" id="back" aria-label="Retour">←</button>
+    <section class="hero">
+      <div class="icon big" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${esc((app.name || '?').charAt(0).toUpperCase())}</div>
+      <div class="hero-info">
+        <h1>${esc(app.name)}</h1>
+        <a class="dev" href="${esc(app.url)}" target="_blank" rel="noopener">@clemlaver-coder</a>
+        <div class="chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+      </div>
+    </section>
+    <section class="installs">${installButtons(app)}</section>
+    ${shots.length ? `<section class="shots" id="shots">
+      <h3>Captures d\u2019écran</h3>
+      <div class="strip">${shots.map(u => `<figure class="shot"><img loading="lazy" src="${esc(u)}" alt="Capture d\u2019écran de ${esc(app.name)}"></figure>`).join('')}</div>
+    </section>` : ''}
+    <section class="about">
+      <h3>À propos de cette application</h3>
+      ${app.description ? `<p class="lead">${esc(app.description)}</p>` : ''}
+      <div class="md">${app.readme ? md(app.readme) : ''}</div>
+      <a class="ghlink" href="${esc(app.url)}" target="_blank" rel="noopener">Voir le dépôt sur GitHub ↗</a>
+    </section>`;
+}
+
+function render() {
+  $('#tabs').hidden = state.view !== 'home';
+  if (state.view === 'detail') renderDetail(); else renderHome();
+  syncJob();
+}
+
+function openDetail(repo) {
+  state.view = 'detail';
+  state.current = repo;
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Installation ---------- */
+function jobActive() {
+  return !!state.job && state.job.state !== 'done' && state.job.state !== 'error';
+}
+
+function syncJob() {
+  const job = state.job;
+  const active = jobActive();
+  document.querySelectorAll('.btn[data-url]').forEach(btn => { btn.disabled = active; });
+  document.querySelectorAll('.jobbox').forEach(box => {
+    const key = box.dataset.job;
+    if (!job || job.key !== key) { box.className = 'jobbox'; box.innerHTML = ''; return; }
+    if (job.state === 'done') {
+      box.className = 'jobbox done';
+      box.textContent = '✓ ' + (job.message || 'Terminé.');
+    } else if (job.state === 'error') {
+      box.className = 'jobbox error';
+      box.textContent = '✗ ' + (job.message || 'Erreur.');
+    } else if (job.state === 'launching') {
+      box.className = 'jobbox';
+      box.innerHTML = `<div class="bar"><i style="width:100%"></i></div>${esc(job.message || 'Installation…')}`;
+    } else {
+      const pct = job.total > 0 ? Math.min(100, Math.round(job.received * 100 / job.total)) : 0;
+      box.className = 'jobbox';
+      box.innerHTML = `<div class="bar"><i style="width:${pct}%"></i></div>Téléchargement de ${esc(job.name || '')}… ${pct} %`
+        + (job.total > 0 ? ` (${fmtSize(job.received)} / ${fmtSize(job.total)})` : '');
+    }
+  });
+}
+
+async function poll() {
+  const job = state.job;
+  if (!job || !job.id) return;
+  try {
+    const r = await fetch('/api/job?id=' + encodeURIComponent(job.id));
+    const j = await r.json();
+    if (state.job !== job) return;
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    job.state = j.state; job.received = j.received; job.total = j.total;
+    job.message = j.message; job.name = j.name || job.name;
+    syncJob();
+    if (j.state === 'done' || j.state === 'error') {
+      toast(j.message || (j.state === 'done' ? 'Terminé.' : 'Erreur.'));
+    } else {
+      setTimeout(poll, 350);
+    }
+  } catch (e) {
+    setTimeout(poll, 800);
+  }
+}
+
+async function install(btn) {
+  if (jobActive()) { toast('Une installation est déjà en cours. Patientez.'); return; }
+  const key = btn.dataset.key;
+  state.job = {
+    key, id: '', name: btn.dataset.name, state: 'downloading',
+    received: 0, total: Number(btn.dataset.size || 0), message: ''
+  };
+  syncJob();
+  const payload = {
+    url: btn.dataset.url, name: btn.dataset.name,
+    platform: btn.dataset.platform, kind: btn.dataset.kind, size: Number(btn.dataset.size || 0)
+  };
+  try {
+    const r = await fetch('/api/install', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    state.job.id = j.id;
+    state.job.state = j.state || 'downloading';
+    state.job.total = j.total || state.job.total;
+    syncJob();
+    poll();
+  } catch (e) {
+    state.job.state = 'error';
+    state.job.message = e.message;
+    syncJob();
+    toast(e.message);
+  }
+}
+
+/* ---------- Événements ---------- */
+function showLightbox(src) {
+  const lb = $('#lightbox');
+  lb.querySelector('img').src = src;
+  lb.hidden = false;
+}
+function hideLightbox() {
+  const lb = $('#lightbox');
+  lb.hidden = true;
+  lb.querySelector('img').removeAttribute('src');
+}
+
+document.addEventListener('click', ev => {
+  if (ev.target.closest('#lightbox')) { hideLightbox(); return; }
+  const shot = ev.target.closest('.shot img');
+  if (shot) { showLightbox(shot.src); return; }
+  const tab = ev.target.closest('[data-tab]');
+  if (tab) { state.filter = tab.dataset.tab; renderTabs(); renderHome(); return; }
+  const btn = ev.target.closest('.btn[data-url]');
+  if (btn) { install(btn); return; }
+  if (ev.target.closest('#back')) { state.view = 'home'; state.current = null; render(); window.scrollTo(0, 0); return; }
+  if (ev.target.closest('#retry')) { load(true); return; }
+  const card = ev.target.closest('[data-open]');
+  if (card) { openDetail(card.dataset.open); return; }
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') {
+    if (!$('#lightbox').hidden) { hideLightbox(); return; }
+    if (state.view === 'detail') { state.view = 'home'; state.current = null; render(); }
+    return;
+  }
+  if (ev.key === 'Enter' && ev.target && ev.target.matches && ev.target.matches('[data-open]')) {
+    openDetail(ev.target.dataset.open);
+  }
+});
+
+$('#main').addEventListener('error', ev => {
+  const fig = ev.target && ev.target.closest ? ev.target.closest('.shot') : null;
+  if (!fig) return;
+  fig.remove();
+  const strip = document.querySelector('.strip');
+  if (strip && !strip.children.length) {
+    const sec = $('#shots');
+    if (sec) sec.remove();
+  }
+}, true);
+
 async function load(force) {
   state.loading = true; state.error = '';
-  renderMain();
+  render();
   try {
     const r = await fetch('/api/apps' + (force ? '?force=1' : ''));
     const data = await r.json();
@@ -167,82 +511,13 @@ async function load(force) {
   }
   state.loading = false;
   renderTabs();
-  renderMain();
+  render();
 }
 
-function jobBoxFor(key) {
-  return document.querySelector('.jobbox[data-job="' + CSS.escape(key) + '"]');
-}
-
-async function poll() {
-  const act = state.active;
-  if (!act) return;
-  try {
-    const r = await fetch('/api/job?id=' + encodeURIComponent(act.id));
-    const j = await r.json();
-    const box = act.box;
-    if (!box || !document.body.contains(box)) { state.active = null; return; }
-    if (j.state === 'downloading') {
-      const pct = j.total > 0 ? Math.min(100, Math.round(j.received * 100 / j.total)) : 0;
-      box.className = 'jobbox';
-      box.innerHTML = `<div class="bar"><i style="width:${pct}%"></i></div>Téléchargement de ${esc(j.name)}… ${pct} %`
-        + (j.total > 0 ? ` (${fmtSize(j.received)} / ${fmtSize(j.total)})` : '');
-      setTimeout(poll, 350);
-    } else if (j.state === 'launching') {
-      box.className = 'jobbox';
-      box.innerHTML = `<div class="bar"><i style="width:100%"></i></div>${esc(j.message)}`;
-      setTimeout(poll, 350);
-    } else if (j.state === 'done') {
-      box.className = 'jobbox done';
-      box.textContent = '✓ ' + (j.message || 'Terminé.');
-      toast(j.message || 'Terminé.');
-      state.active = null;
-    } else {
-      box.className = 'jobbox error';
-      box.textContent = '✗ ' + (j.message || 'Erreur.');
-      state.active = null;
-    }
-  } catch (e) {
-    setTimeout(poll, 800);
-  }
-}
-
-async function install(btn) {
-  if (state.active) { toast('Une installation est déjà en cours. Patientez.'); return; }
-  const key = btn.dataset.key;
-  const box = jobBoxFor(key);
-  const payload = {
-    url: btn.dataset.url, name: btn.dataset.name,
-    platform: btn.dataset.platform, kind: btn.dataset.kind, size: Number(btn.dataset.size || 0)
-  };
-  btn.disabled = true;
-  if (box) { box.className = 'jobbox'; box.innerHTML = '<div class="bar"><i style="width:2%"></i></div>Préparation…'; }
-  try {
-    const r = await fetch('/api/install', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
-    state.active = { id: j.id, key, box };
-    poll();
-  } catch (e) {
-    if (box) { box.className = 'jobbox error'; box.textContent = '✗ ' + e.message; }
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-document.addEventListener('click', ev => {
-  const tab = ev.target.closest('[data-tab]');
-  if (tab) { state.filter = tab.dataset.tab; renderTabs(); renderMain(); return; }
-  const btn = ev.target.closest('.btn[data-url]');
-  if (btn) { install(btn); return; }
-  if (ev.target.closest('#retry')) { load(true); }
-});
 $('#refresh').addEventListener('click', () => load(true));
 $('#quit').addEventListener('click', async () => {
   try { await fetch('/api/quit', { method: 'POST' }); } catch (e) {}
-  document.body.innerHTML = '<div style="padding:80px;text-align:center;color:#9aa4c7;font-family:Segoe UI,sans-serif">Laver Store est fermé. Vous pouvez fermer cet onglet.</div>';
+  document.body.innerHTML = '<div style="padding:80px;text-align:center;color:#5f6368;font-family:Segoe UI,sans-serif">Laver Store est fermé. Vous pouvez fermer cet onglet.</div>';
 });
 load(false);
 </script>
