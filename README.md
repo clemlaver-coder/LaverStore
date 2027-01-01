@@ -12,9 +12,9 @@ d'écran et son README GitHub.
 
 ## Aperçu
 
-![Liste des applications](captures/apercu-pc-liste.jpg)
+![Liste des applications](captures/apercu-pc-liste.webp)
 
-![Page de description](captures/apercu-pc-detail.jpg)
+![Page de description](captures/apercu-pc-detail.webp)
 
 ## Télécharger
 
