@@ -52,6 +52,8 @@ GitHub avec un fichier `.apk` ou `.exe` joint.
 - `android/` : application Android en Java natif, compilée sans Gradle
   (`android/build-apk.sh`).
 - `dist/` : fichiers prêts à installer.
+- `.github/workflows/release.yml` : compilation automatique et publication des
+  deux fichiers sur la release.
 
 ## Compiler
 
@@ -70,10 +72,18 @@ adresse (`127.0.0.1:3001`). Sans argument, il choisit un port libre sur
 
 ### Android
 
-Il faut le SDK Android (`aapt2`, `d8`, `apksigner`, `zipalign`) et un JDK 17.
-Le script lit les chemins dans les variables `SDK` et `JAVA_HOME`, puis signe
-l'APK avec le keystore `android/keystore/laverstore.jks` (non versionné).
+Il faut le SDK Android (`aapt2`, `d8`, `apksigner`, `zipalign`), un JDK 17 et
+`zip`. Le script lit les chemins dans les variables `ANDROID_SDK` (ou
+`ANDROID_HOME`) et `JAVA_HOME`, puis signe l'APK avec le keystore
+`android/keystore/laverstore.jks` (versionné pour que GitHub Actions signe
+avec la même clé ; mot de passe `laverstore`).
 
 ```sh
 bash android/build-apk.sh
 ```
+
+### Publication automatique
+
+`.github/workflows/release.yml` compile `LaverStore.exe` et `LaverStore.apk`
+à chaque poussée sur `main`, puis joint les deux fichiers à la release
+`v1.0.0`. Pour une nouvelle version, changez `RELEASE_TAG` dans ce fichier.
