@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -32,9 +33,10 @@ const (
 var errNotFound = errors.New("not found")
 
 type ghRepo struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Fork        bool   `json:"fork"`
+	Name          string `json:"name"`
+	Description   string `json:"description"`
+	Fork          bool   `json:"fork"`
+	DefaultBranch string `json:"default_branch"`
 }
 
 type ghAsset struct {
@@ -59,12 +61,14 @@ type Asset struct {
 }
 
 type App struct {
-	Repo        string  `json:"repo"`
-	Name        string  `json:"name"`
-	Description string  `json:"description"`
-	Version     string  `json:"version"`
-	URL         string  `json:"url"`
-	Assets      []Asset `json:"assets"`
+	Repo        string   `json:"repo"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Version     string   `json:"version"`
+	URL         string   `json:"url"`
+	Assets      []Asset  `json:"assets"`
+	Readme      string   `json:"readme"`
+	Screenshots []string `json:"screenshots"`
 }
 
 // ---------- GitHub ----------
@@ -91,6 +95,118 @@ func httpGetJSON(url string, v any) error {
 		return fmt.Errorf("GitHub a répondu HTTP %d", resp.StatusCode)
 	}
 	return json.NewDecoder(resp.Body).Decode(v)
+}
+
+// ---------- README et captures d'écran ----------
+
+var (
+	mdImageRe   = regexp.MustCompile(`!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)`)
+	htmlImageRe = regexp.MustCompile(`(?i)<img[^>]+src\s*=\s*["']([^"']+)["']`)
+)
+
+func httpGetText(url string) (string, error) {
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", userAgent)
+	client := &http.Client{Timeout: 20 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return "", fmt.Errorf("GitHub a répondu HTTP %d", resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 300<<10))
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+// fetchReadme lit le README du dépôt via raw.githubusercontent.com
+// (aucune limite de l'API GitHub) et renvoie le texte et l'URL brute du dossier.
+func fetchReadme(repo, branch string) (string, string) {
+	if branch == "" {
+		branch = "main"
+	}
+	for _, b := range []string{branch, "master"} {
+		url := fmt.Sprintf("https://raw.githubusercontent.com/%s/%s/%s/README.md", githubUser, repo, b)
+		text, err := httpGetText(url)
+		if err == nil && strings.TrimSpace(text) != "" {
+			base := url[:strings.LastIndex(url, "/")+1]
+			return strings.TrimSpace(text) + "\n", base
+		}
+	}
+	return "", ""
+}
+
+func isImageURL(u string) bool {
+	lower := strings.ToLower(u)
+	if i := strings.IndexAny(lower, "?#"); i >= 0 {
+		lower = lower[:i]
+	}
+	for _, ext := range []string{".png", ".jpg", ".jpeg", ".webp", ".gif"} {
+		if strings.HasSuffix(lower, ext) {
+			return true
+		}
+	}
+	return false
+}
+
+func resolveImageURL(base, ref string) string {
+	ref = strings.TrimSpace(ref)
+	if ref == "" {
+		return ""
+	}
+	if strings.HasPrefix(ref, "http://") || strings.HasPrefix(ref, "https://") {
+		return ref
+	}
+	if strings.HasPrefix(ref, "//") {
+		return "https:" + ref
+	}
+	if strings.HasPrefix(ref, "/") {
+		return "https://raw.githubusercontent.com" + ref
+	}
+	ref = strings.TrimPrefix(ref, "./")
+	if strings.Contains(ref, "../") {
+		return ""
+	}
+	return base + ref
+}
+
+// extractScreenshots trouve les images du README. base est l'URL brute du
+// dossier du README (elle finit par "/").
+func extractScreenshots(readme, base string) []string {
+	seen := map[string]bool{}
+	var out []string
+	add := func(raw string) {
+		if len(out) >= 8 {
+			return
+		}
+		u := resolveImageURL(base, raw)
+		if u == "" || !strings.HasPrefix(u, "https://") || !isImageURL(u) {
+			return
+		}
+		lower := strings.ToLower(u)
+		if strings.Contains(lower, "shields.io") || strings.Contains(lower, "badge") {
+			return
+		}
+		if seen[u] {
+			return
+		}
+		seen[u] = true
+		out = append(out, u)
+	}
+	for _, m := range mdImageRe.FindAllStringSubmatch(readme, -1) {
+		add(m[1])
+	}
+	for _, m := range htmlImageRe.FindAllStringSubmatch(readme, -1) {
+		add(m[1])
+	}
+	return out
 }
 
 func rankAsset(a Asset) int {
@@ -166,6 +282,7 @@ func fetchApps(force bool) ([]App, error) {
 				return
 			}
 			var assets []Asset
+			var releaseShots []string
 			for _, a := range rel.Assets {
 				lower := strings.ToLower(a.Name)
 				switch {
@@ -177,33 +294,50 @@ func fetchApps(force bool) ([]App, error) {
 						kind = "installer"
 					}
 					assets = append(assets, Asset{Name: a.Name, URL: a.BrowserDownloadURL, Size: a.Size, Platform: "windows", Kind: kind})
+				case isImageURL(lower):
+					if len(releaseShots) < 8 {
+						releaseShots = append(releaseShots, a.BrowserDownloadURL)
+					}
 				}
 			}
 			if len(assets) == 0 {
 				ch <- nil
 				return
 			}
-			hasReleaseAPK := false
+		hasReleaseAPK := false
+		for _, a := range assets {
+			if a.Platform == "android" && !strings.Contains(strings.ToLower(a.Name), "debug") {
+				hasReleaseAPK = true
+			}
+		}
+		if hasReleaseAPK {
+			filtered := assets[:0]
 			for _, a := range assets {
-				if a.Platform == "android" && !strings.Contains(strings.ToLower(a.Name), "debug") {
-					hasReleaseAPK = true
+				if a.Platform == "android" && strings.Contains(strings.ToLower(a.Name), "debug") {
+					continue
 				}
+				filtered = append(filtered, a)
 			}
-			if hasReleaseAPK {
-				filtered := assets[:0]
-				for _, a := range assets {
-					if a.Platform == "android" && strings.Contains(strings.ToLower(a.Name), "debug") {
-						continue
-					}
-					filtered = append(filtered, a)
-				}
-				assets = filtered
-			}
-			sort.SliceStable(assets, func(i, j int) bool { return rankAsset(assets[i]) < rankAsset(assets[j]) })
+			assets = filtered
+		}
+		sort.SliceStable(assets, func(i, j int) bool { return rankAsset(assets[i]) < rankAsset(assets[j]) })
 			desc := strings.TrimSpace(r.Description)
 			if desc == "" {
 				desc = strings.TrimSpace(rel.Name)
 			}
+
+			readme, base := fetchReadme(r.Name, r.DefaultBranch)
+			shots := []string{}
+			if readme != "" {
+				shots = extractScreenshots(readme, base)
+			}
+			for _, s := range releaseShots {
+				if len(shots) >= 8 {
+					break
+				}
+				shots = append(shots, s)
+			}
+
 			ch <- &App{
 				Repo:        r.Name,
 				Name:        prettyName(r.Name),
@@ -211,6 +345,8 @@ func fetchApps(force bool) ([]App, error) {
 				Version:     cleanVersion(rel.TagName),
 				URL:         "https://github.com/" + githubUser + "/" + r.Name,
 				Assets:      assets,
+				Readme:      readme,
+				Screenshots: shots,
 			}
 		}(r)
 	}
