@@ -97,6 +97,14 @@
   .ghlink{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:var(--green);font-weight:600;font-size:14px;text-decoration:none;border:1px solid #a8dab5;padding:9px 18px;border-radius:999px;transition:.15s}
   .ghlink:hover{background:#e6f4ea}
 
+  .banner{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#e6f4ea;border-radius:18px;padding:14px 18px;margin:0 0 14px}
+  .banner b{display:block;font-size:14.5px;color:var(--text)}
+  .banner span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .noShot{display:flex;align-items:center;gap:16px;border:1px dashed #dadce0;background:#fafafa;border-radius:18px;padding:18px 20px;max-width:640px}
+  .noShot .icon.big{width:60px;height:60px;border-radius:17px;font-size:26px;box-shadow:none}
+  .noShot p{font-size:13.5px;color:var(--muted);line-height:1.5}
+  .noShot span{font-size:12.5px;color:var(--faint)}
+
   #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:50;padding:24px;cursor:zoom-out}
   #lightbox[hidden]{display:none}
   #lightbox img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -134,7 +142,7 @@
 
 <script>
 const $ = s => document.querySelector(s);
-const state = { apps: [], os: '', filter: 'all', loading: true, error: '', view: 'home', current: null, job: null };
+const state = { apps: [], os: '', self: null, filter: 'all', loading: true, error: '', view: 'home', current: null, job: null };
 const GRADS = [
   ['#5b8cff','#8b5cf6'], ['#06b6d4','#3b82f6'], ['#f59e0b','#ef4444'],
   ['#10b981','#059669'], ['#ec4899','#8b5cf6'], ['#f97316','#f59e0b'], ['#6366f1','#06b6d4']
@@ -163,6 +171,15 @@ function safeUrl(u) {
   u = String(u || '').trim();
   return /^https?:\/\//i.test(u) ? u : '';
 }
+function versionNums(v) { const m = String(v || '').match(/\d+/g); return m ? m.map(Number) : []; }
+function compareVersions(a, b) {
+  const x = versionNums(a), y = versionNums(b), n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++) { const va = x[i] || 0, vb = y[i] || 0; if (va !== vb) return va < vb ? -1 : 1; }
+  return 0;
+}
+function hasUpdate(app) { return !!(app.installed && app.version && compareVersions(app.installed, app.version) < 0); }
+function isInstalled(app) { return !!(app.installed && app.version && compareVersions(app.installed, app.version) >= 0); }
+function cardBtnLabel(app) { return hasUpdate(app) ? 'Mettre \u00e0 jour' : (app.installed ? 'R\u00e9installer' : 'Installer'); }
 
 /* ---------- Markdown (README GitHub) ---------- */
 function mdInline(s) {
@@ -270,7 +287,8 @@ function cardHtml(app) {
   const plats = [];
   if (platformOf(app, 'android')) plats.push('Android');
   if (platformOf(app, 'windows')) plats.push('Windows');
-  const sub = [app.version ? 'v' + app.version : '', plats.join(', ')].filter(Boolean).join(' · ');
+  const st = hasUpdate(app) ? 'Mise \u00e0 jour disponible' : (app.installed ? 'Install\u00e9e' : '');
+  const sub = [app.version ? 'v' + app.version : '', plats.join(', '), st].filter(Boolean).join(' · ');
   return `<article class="card" data-open="${esc(app.repo)}" tabindex="0">
     <div class="row">
       <div class="icon" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${esc((app.name || '?').charAt(0).toUpperCase())}</div>
@@ -278,7 +296,7 @@ function cardHtml(app) {
         <h2>${esc(app.name)}</h2>
         <div class="sub">${esc(sub)}</div>
       </div>
-      <button class="btn small" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="${esc(a.platform)}" data-kind="${esc(a.kind)}" data-size="${a.size}">Installer</button>
+      <button class="btn small" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="${esc(a.platform)}" data-kind="${esc(a.kind)}" data-size="${a.size}" data-repo="${esc(app.repo)}" data-version="${esc(app.version)}">${cardBtnLabel(app)}</button>
     </div>
     <p class="desc">${esc(app.description)}</p>
     ${jobBox(key)}
@@ -295,19 +313,30 @@ function renderHome() {
   }
   let apps = state.apps;
   if (state.filter !== 'all') apps = apps.filter(a => platformOf(a, state.filter));
-  if (!apps.length) { main.innerHTML = '<div class="msg">Aucune application dans cette catégorie.</div>'; return; }
-  main.innerHTML = '<div class="grid">' + apps.map(cardHtml).join('') + '</div>';
+  const banner = (state.self && state.self.updateAvailable)
+    ? `<div class="banner"><div><b>Nouvelle version de Laver Store : v${esc(state.self.latest)}</b><span>Version actuelle : v${esc(state.self.version)}</span></div><button class="btn small" id="selfUpdate">Mettre à jour</button></div>`
+    : '';
+  if (!apps.length) { main.innerHTML = banner + '<div class="msg">Aucune application dans cette catégorie.</div>'; return; }
+  main.innerHTML = banner + '<div class="grid">' + apps.map(cardHtml).join('') + '</div>';
 }
 
 /* ---------- Page de description ---------- */
 function installButtons(app) {
   return app.assets.map(a => {
     const key = app.repo + '|' + a.name;
+    const upd = hasUpdate(app), inst = !!app.installed;
     let label;
-    if (a.platform === 'windows') label = a.kind === 'installer' ? 'Installer' : 'Installer (version portable)';
-    else label = 'Télécharger l\u2019APK';
+    if (a.platform === 'windows') {
+      if (upd) label = 'Mettre \u00e0 jour';
+      else if (inst) label = 'Réinstaller';
+      else label = a.kind === 'installer' ? 'Installer' : 'Installer (version portable)';
+    } else {
+      if (upd) label = 'Mettre \u00e0 jour l\u2019APK';
+      else if (inst) label = 'Réinstaller l\u2019APK';
+      else label = 'Télécharger l\u2019APK';
+    }
     return `<div class="act">
-      <button class="btn" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="${esc(a.platform)}" data-kind="${esc(a.kind)}" data-size="${a.size}">
+      <button class="btn" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="${esc(a.platform)}" data-kind="${esc(a.kind)}" data-size="${a.size}" data-repo="${esc(app.repo)}" data-version="${esc(app.version)}">
         <span>${label}</span><span class="meta">${esc(fmtSize(a.size))}</span>
       </button>
       ${jobBox(key)}
@@ -324,6 +353,8 @@ function renderDetail() {
   let totalSize = 0;
   for (const a of app.assets) totalSize += a.size || 0;
   const chips = [];
+  if (hasUpdate(app)) chips.push('Mise \u00e0 jour v' + app.installed + ' \u2192 v' + app.version);
+  else if (app.installed) chips.push('Install\u00e9e v' + app.installed);
   if (app.version) chips.push('v' + app.version);
   if (platformOf(app, 'android')) chips.push('Android');
   if (platformOf(app, 'windows')) chips.push('Windows');
@@ -344,7 +375,10 @@ function renderDetail() {
     ${shots.length ? `<section class="shots" id="shots">
       <h3>Captures d\u2019écran</h3>
       <div class="strip">${shots.map(u => `<figure class="shot"><img loading="lazy" src="${esc(u)}" alt="Capture d\u2019écran de ${esc(app.name)}"></figure>`).join('')}</div>
-    </section>` : ''}
+    </section>` : `<section class="shots">
+      <h3>Captures d’écran</h3>
+      <div class="noShot"><div class="icon big" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${esc((app.name || '?').charAt(0).toUpperCase())}</div><p>Aucune capture d’écran pour cette application.<br><span>Elles s’afficheront ici dès que son dépôt GitHub en contiendra.</span></p></div>
+    </section>`}
     <section class="about">
       <h3>À propos de cette application</h3>
       ${app.description ? `<p class="lead">${esc(app.description)}</p>` : ''}
@@ -427,7 +461,8 @@ async function install(btn) {
   syncJob();
   const payload = {
     url: btn.dataset.url, name: btn.dataset.name,
-    platform: btn.dataset.platform, kind: btn.dataset.kind, size: Number(btn.dataset.size || 0)
+    platform: btn.dataset.platform, kind: btn.dataset.kind, size: Number(btn.dataset.size || 0),
+    repo: btn.dataset.repo || '', version: btn.dataset.version || ''
   };
   try {
     const r = await fetch('/api/install', {
@@ -505,6 +540,7 @@ async function load(force) {
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
     state.apps = data.apps || [];
     state.os = data.os || '';
+    state.self = data.self || null;
     $('#sub').textContent = state.apps.length + ' application' + (state.apps.length > 1 ? 's' : '') + ' sur GitHub · @' + (data.user || '');
   } catch (e) {
     state.error = e.message || 'erreur inconnue';
@@ -513,6 +549,22 @@ async function load(force) {
   renderTabs();
   render();
 }
+
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('#selfUpdate');
+  if (!b) return;
+  b.disabled = true;
+  try {
+    const r = await fetch('/api/selfupdate', { method: 'POST' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    toast(j.message || 'Mise \u00e0 jour de Laver Store\u2026');
+    if (!j.ok) b.disabled = false;
+  } catch (e) {
+    b.disabled = false;
+    toast('Mise \u00e0 jour impossible : ' + e.message);
+  }
+});
 
 $('#refresh').addEventListener('click', () => load(true));
 $('#quit').addEventListener('click', async () => {
