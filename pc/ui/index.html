@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laver Store</title>
+<style>
+  :root{
+    --bg:#0b0e1a;--bg2:#111530;--card:#161b33;--card2:#1c2240;--line:#2a3258;
+    --text:#f2f5ff;--muted:#9aa4c7;--accent:#5b8cff;--accent2:#8b5cf6;--ok:#34d399;--err:#f87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--text);
+    background:radial-gradient(1200px 600px at 15% -10%,#1e2a6b55,transparent),radial-gradient(900px 500px at 110% 10%,#5b21b655,transparent),var(--bg);
+    min-height:100%;
+  }
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px 14px;max-width:1180px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#5b8cff,#8b5cf6);display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;box-shadow:0 8px 24px #5b8cff44}
+  h1{font-size:22px;letter-spacing:.3px}
+  #sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .actions{display:flex;gap:8px}
+  .ghost{background:#ffffff0d;border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;font-size:13px;cursor:pointer;transition:.15s}
+  .ghost:hover{background:#ffffff1a}
+  .tabs{display:flex;gap:8px;padding:4px 28px 6px;max-width:1180px;margin:0 auto;flex-wrap:wrap}
+  .tab{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer}
+  .tab.active{background:#5b8cff22;border-color:#5b8cff66;color:#cfe0ff}
+  main{max-width:1180px;margin:0 auto;padding:10px 28px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+  .msg{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 10px;font-size:15px}
+  .msg button{margin-top:14px}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+  .top{display:flex;align-items:center;gap:12px}
+  .icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;flex:none}
+  .title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .title h2{font-size:17px;font-weight:650;overflow-wrap:anywhere}
+  .ver{font-size:11px;color:#cfe0ff;background:#5b8cff22;border:1px solid #5b8cff55;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .desc{color:var(--muted);font-size:13.5px;line-height:1.45;flex:1;overflow-wrap:anywhere}
+  .btns{display:flex;flex-direction:column;gap:10px}
+  .act{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .btn{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-radius:11px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;color:#fff;text-align:left;transition:.15s;border:1px solid transparent}
+  .btn:hover{filter:brightness(1.1)}
+  .btn:disabled{opacity:.55;cursor:default;filter:none}
+  .btn.windows{background:linear-gradient(135deg,#2563eb,#4f7cff)}
+  .btn.portable{background:#2563eb33;border-color:#5b8cff66;color:#cfe0ff}
+  .btn.android{background:linear-gradient(135deg,#059669,#10b981)}
+  .btn .meta{font-size:11.5px;font-weight:500;opacity:.85;white-space:nowrap}
+  .jobbox{font-size:12.5px;color:var(--muted);min-height:0;line-height:1.4}
+  .jobbox:empty{display:none}
+  .bar{height:7px;border-radius:99px;background:#ffffff14;overflow:hidden;margin:8px 0 6px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5b8cff,#8b5cf6);border-radius:99px;transition:width .25s}
+  .jobbox.done{color:var(--ok)}
+  .jobbox.error{color:var(--err)}
+  .jobbox.done .bar,.jobbox.error .bar{display:none}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1c2240ee;border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:600px){header{padding:18px 16px 10px}.tabs{padding:4px 16px}main{padding:10px 16px 30px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">↓</div>
+    <div>
+      <h1>Laver Store</h1>
+      <p id="sub">Applications de clemlaver-coder</p>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="ghost" id="refresh">↻ Actualiser</button>
+    <button class="ghost" id="quit">Quitter</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main id="main"><div class="msg">Chargement des applications…</div></main>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { apps: [], os: '', filter: 'all', loading: true, error: '', active: null };
+const GRADS = [
+  ['#5b8cff','#8b5cf6'], ['#06b6d4','#3b82f6'], ['#f59e0b','#ef4444'],
+  ['#10b981','#059669'], ['#ec4899','#8b5cf6'], ['#f97316','#f59e0b'], ['#6366f1','#06b6d4']
+];
+
+function fmtSize(b) {
+  if (!b) return '';
+  if (b >= 1048576) return (b / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+  return Math.max(1, Math.round(b / 1024)) + ' Ko';
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(text) {
+  const t = $('#toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function platformOf(app, p) { return app.assets.some(a => a.platform === p); }
+function tabCount(p) { return state.apps.filter(a => platformOf(a, p)).length; }
+
+function renderTabs() {
+  const tabs = [
+    ['all', 'Tout (' + state.apps.length + ')'],
+    ['windows', 'Windows (' + tabCount('windows') + ')'],
+    ['android', 'Android (' + tabCount('android') + ')'],
+  ];
+  $('#tabs').innerHTML = tabs.map(([k, label]) =>
+    `<button class="tab ${state.filter === k ? 'active' : ''}" data-tab="${k}">${label}</button>`).join('');
+}
+
+function assetButton(app, a) {
+  const key = app.repo + '|' + a.name;
+  const meta = `<span class="meta">${esc(fmtSize(a.size))}</span>`;
+  let btn;
+  if (a.platform === 'windows') {
+    if (a.kind === 'installer')
+      btn = `<button class="btn windows" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="windows" data-kind="installer" data-size="${a.size}"><span>⬇ Installer</span>${meta}</button>`;
+    else
+      btn = `<button class="btn portable" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="windows" data-kind="portable" data-size="${a.size}"><span>⬇ Installer (portable)</span>${meta}</button>`;
+  } else {
+    btn = `<button class="btn android" data-key="${esc(key)}" data-url="${esc(a.url)}" data-name="${esc(a.name)}" data-platform="android" data-kind="apk" data-size="${a.size}"><span>⬇ Télécharger l'APK</span>${meta}</button>`;
+  }
+  return `<div class="act">${btn}<div class="jobbox" data-job="${esc(key)}"></div></div>`;
+}
+
+function renderMain() {
+  const main = $('#main');
+  if (state.loading) { main.innerHTML = '<div class="msg">Chargement des applications…</div>'; return; }
+  if (state.error) {
+    main.innerHTML = `<div class="msg">Impossible de charger la liste : ${esc(state.error)}<br><button class="ghost" id="retry">Réessayer</button></div>`;
+    return;
+  }
+  let apps = state.apps;
+  if (state.filter !== 'all') apps = apps.filter(a => platformOf(a, state.filter));
+  if (!apps.length) { main.innerHTML = '<div class="msg">Aucune application dans cette catégorie.</div>'; return; }
+
+  main.innerHTML = apps.map((app, i) => {
+    const g = GRADS[i % GRADS.length];
+    const assets = app.assets.filter(a => state.filter === 'all' || a.platform === state.filter);
+    return `<article class="card">
+      <div class="top">
+        <div class="icon" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${esc(app.name.charAt(0).toUpperCase())}</div>
+        <div class="title"><h2>${esc(app.name)}</h2><span class="ver">v${esc(app.version)}</span></div>
+      </div>
+      <p class="desc">${esc(app.description)}</p>
+      <div class="btns">${assets.map(a => assetButton(app, a)).join('')}</div>
+    </article>`;
+  }).join('');
+}
+
+async function load(force) {
+  state.loading = true; state.error = '';
+  renderMain();
+  try {
+    const r = await fetch('/api/apps' + (force ? '?force=1' : ''));
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    state.apps = data.apps || [];
+    state.os = data.os || '';
+    $('#sub').textContent = state.apps.length + ' application' + (state.apps.length > 1 ? 's' : '') + ' sur GitHub · @' + (data.user || '');
+  } catch (e) {
+    state.error = e.message || 'erreur inconnue';
+  }
+  state.loading = false;
+  renderTabs();
+  renderMain();
+}
+
+function jobBoxFor(key) {
+  return document.querySelector('.jobbox[data-job="' + CSS.escape(key) + '"]');
+}
+
+async function poll() {
+  const act = state.active;
+  if (!act) return;
+  try {
+    const r = await fetch('/api/job?id=' + encodeURIComponent(act.id));
+    const j = await r.json();
+    const box = act.box;
+    if (!box || !document.body.contains(box)) { state.active = null; return; }
+    if (j.state === 'downloading') {
+      const pct = j.total > 0 ? Math.min(100, Math.round(j.received * 100 / j.total)) : 0;
+      box.className = 'jobbox';
+      box.innerHTML = `<div class="bar"><i style="width:${pct}%"></i></div>Téléchargement de ${esc(j.name)}… ${pct} %`
+        + (j.total > 0 ? ` (${fmtSize(j.received)} / ${fmtSize(j.total)})` : '');
+      setTimeout(poll, 350);
+    } else if (j.state === 'launching') {
+      box.className = 'jobbox';
+      box.innerHTML = `<div class="bar"><i style="width:100%"></i></div>${esc(j.message)}`;
+      setTimeout(poll, 350);
+    } else if (j.state === 'done') {
+      box.className = 'jobbox done';
+      box.textContent = '✓ ' + (j.message || 'Terminé.');
+      toast(j.message || 'Terminé.');
+      state.active = null;
+    } else {
+      box.className = 'jobbox error';
+      box.textContent = '✗ ' + (j.message || 'Erreur.');
+      state.active = null;
+    }
+  } catch (e) {
+    setTimeout(poll, 800);
+  }
+}
+
+async function install(btn) {
+  if (state.active) { toast('Une installation est déjà en cours. Patientez.'); return; }
+  const key = btn.dataset.key;
+  const box = jobBoxFor(key);
+  const payload = {
+    url: btn.dataset.url, name: btn.dataset.name,
+    platform: btn.dataset.platform, kind: btn.dataset.kind, size: Number(btn.dataset.size || 0)
+  };
+  btn.disabled = true;
+  if (box) { box.className = 'jobbox'; box.innerHTML = '<div class="bar"><i style="width:2%"></i></div>Préparation…'; }
+  try {
+    const r = await fetch('/api/install', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    state.active = { id: j.id, key, box };
+    poll();
+  } catch (e) {
+    if (box) { box.className = 'jobbox error'; box.textContent = '✗ ' + e.message; }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.addEventListener('click', ev => {
+  const tab = ev.target.closest('[data-tab]');
+  if (tab) { state.filter = tab.dataset.tab; renderTabs(); renderMain(); return; }
+  const btn = ev.target.closest('.btn[data-url]');
+  if (btn) { install(btn); return; }
+  if (ev.target.closest('#retry')) { load(true); }
+});
+$('#refresh').addEventListener('click', () => load(true));
+$('#quit').addEventListener('click', async () => {
+  try { await fetch('/api/quit', { method: 'POST' }); } catch (e) {}
+  document.body.innerHTML = '<div style="padding:80px;text-align:center;color:#9aa4c7;font-family:Segoe UI,sans-serif">Laver Store est fermé. Vous pouvez fermer cet onglet.</div>';
+});
+load(false);
+</script>
+</body>
+</html>

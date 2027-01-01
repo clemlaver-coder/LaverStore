@@ -1,0 +1,6 @@
+# Sorties de compilation
+android/build/
+android/gen/
+android/keystore/
+*.class
+setup.log
