@@ -8,7 +8,19 @@ Laver Store liste automatiquement les applications publiées sur le GitHub de
 
 L'interface s'inspire du Play Store : une liste claire d'applications et, en
 cliquant sur une application, une page de description avec ses captures
-d'écran et son README GitHub.
+d'écran (ou un encadré « Aucune capture d'écran » si le dépôt n'en a pas) et
+son README GitHub.
+
+Laver Store ne s'affiche pas dans sa propre liste et se met à jour tout seul :
+
+- sur Android, il repère les applications du Store déjà installées sur le
+téléphone : bouton « Ouvrir » si elles sont à jour, « Mettre à jour » sinon.
+Une notification prévient quand une nouvelle version d'une application
+installée est publiée (vérification toutes les 6 heures et au démarrage) ;
+- sur PC, il retient les applications Windows installées par Laver Store et
+propose aussi les mises à jour. Une nouvelle version de Laver Store s'installe
+automatiquement au démarrage (téléchargement, remplacement du fichier et
+redémarrage).
 
 ## Aperçu
 
@@ -52,6 +64,12 @@ Pour chaque application, Laver Store lit aussi le `README.md` du dépôt (via
 README et les images qu'il contient comme captures d'écran. Les images
 jointes à la release (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`) sont aussi
 utilisées comme captures.
+
+Sur Android, Laver Store lit aussi la liste des applications installées (nom et
+version) pour reconnaître celles qui viennent du Store. La version de Laver
+Store lui-même est comparée à la dernière release : si une version plus récente
+existe, il propose la mise à jour (Android 13 ou plus récent demande
+l'autorisation d'afficher des notifications).
 
 Sans jeton GitHub, l'API limite à 60 requêtes par heure et par adresse IP
 (environ 8 requêtes par chargement). La liste est gardée en mémoire pendant
@@ -102,4 +120,6 @@ bash android/build-apk.sh
 
 `.github/workflows/release.yml` compile `LaverStore.exe` et `LaverStore.apk`
 à chaque poussée sur `main`, puis joint les deux fichiers à la release
-`v1.0.0`. Pour une nouvelle version, changez `RELEASE_TAG` dans ce fichier.
+`v1.1.0`. Pour une nouvelle version, changez `RELEASE_TAG` dans ce fichier
+et `versionName`/`versionCode` dans `android/AndroidManifest.xml`, ainsi que
+`appVersion` dans `pc/main.go`.
