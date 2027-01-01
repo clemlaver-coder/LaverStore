@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Laver Store</string>
-    <color name="bg">#0B0E1A</color>
-    <color name="accent">#4F7CFF</color>
+    <color name="bg">#FFFFFF</color>
+    <color name="accent">#01875F</color>
 </resources>

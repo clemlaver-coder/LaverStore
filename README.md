@@ -6,6 +6,16 @@ Laver Store liste automatiquement les applications publiées sur le GitHub de
 - Version PC Windows : `LaverStore.exe` (un seul fichier, aucune installation).
 - Version Android : `LaverStore.apk`.
 
+L'interface s'inspire du Play Store : une liste claire d'applications et, en
+cliquant sur une application, une page de description avec ses captures
+d'écran et son README GitHub.
+
+## Aperçu
+
+![Liste des applications](captures/apercu-pc-liste.jpg)
+
+![Page de description](captures/apercu-pc-detail.jpg)
+
 ## Télécharger
 
 Les deux fichiers sont dans les [releases](../../releases/latest) et dans le
@@ -37,6 +47,12 @@ Seuls les fichiers d'une release dont le nom finit par `.apk` ou `.exe` sont
 affichés. Si une release contient à la fois un APK de debug et un APK de
 release, l'APK de debug est ignoré.
 
+Pour chaque application, Laver Store lit aussi le `README.md` du dépôt (via
+`raw.githubusercontent.com`) : la page de description affiche le texte du
+README et les images qu'il contient comme captures d'écran. Les images
+jointes à la release (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`) sont aussi
+utilisées comme captures.
+
 Sans jeton GitHub, l'API limite à 60 requêtes par heure et par adresse IP
 (environ 8 requêtes par chargement). La liste est gardée en mémoire pendant
 5 minutes.
@@ -52,8 +68,8 @@ GitHub avec un fichier `.apk` ou `.exe` joint.
 - `android/` : application Android en Java natif, compilée sans Gradle
   (`android/build-apk.sh`).
 - `dist/` : fichiers prêts à installer.
-- `.github/workflows/release.yml` : compilation automatique et publication des
-  deux fichiers sur la release.
+- `captures/` : captures d'écran utilisées dans ce README (donc affichées
+  dans la fiche de Laver Store).
 
 ## Compiler
 
