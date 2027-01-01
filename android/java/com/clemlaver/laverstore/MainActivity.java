@@ -1,6 +1,7 @@
 package com.clemlaver.laverstore;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -56,7 +57,7 @@ import java.util.regex.Pattern;
 /**
  * Laver Store (Android), interface inspirée du Play Store : liste des applications
  * publiées sur GitHub (clemlaver-coder), page de description avec captures d'écran
- * et README GitHub, et installation de l'APK en un clic.
+ * et README GitHub, installation de l'APK en un clic.
  */
 public class MainActivity extends Activity {
 
@@ -109,6 +110,8 @@ public class MainActivity extends Activity {
     private boolean activeError = false;
     private boolean activeDone = false;
     private AppItem pendingApp = null;
+    private Store.Self selfInfo = null;
+    private List<Installed.Entry> installedApps = new ArrayList<>();
 
     static class AppItem {
         String repo, name, desc, version, readme, url;
@@ -117,6 +120,9 @@ public class MainActivity extends Activity {
         boolean hasWindows;
         List<String> screenshots = new ArrayList<>();
         int colorIndex;
+        String installedPkg = null;
+        String installedVersion = "";
+        boolean updateAvailable = false;
         Button btn;
         ProgressBar bar;
         TextView status;
@@ -126,8 +132,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        UpdateReceiver.schedule(this);
+        if (Build.VERSION.SDK_INT >= 33 && !UpdateNotifier.canNotify(this)) {
+            try {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+            } catch (Exception ignored) {}
+        }
         showList();
         loadApps(false);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 1 && !apps.isEmpty()) notifyUpdates();
     }
 
     @Override
@@ -138,6 +156,26 @@ public class MainActivity extends Activity {
             pendingApp = null;
             if (!busy) startDownload(a);
         }
+        refreshInstalled();
+    }
+
+    /** Relit les applications installées (après une installation, par exemple). */
+    private void refreshInstalled() {
+        final Context ctx = getApplicationContext();
+        io.execute(new Runnable() {
+            @Override public void run() {
+                final List<Installed.Entry> inst = Installed.scan(ctx);
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        installedApps = inst;
+                        if (apps.isEmpty()) return;
+                        applyInstalled(apps, inst);
+                        if (inDetail && detailApp != null) showDetail(detailApp);
+                        else showList();
+                    }
+                });
+            }
+        });
     }
 
     @Override
@@ -247,14 +285,21 @@ public class MainActivity extends Activity {
             @Override public void run() {
                 try {
                     final List<AppItem> result = fetchApps();
+                    final List<Installed.Entry> inst = Installed.scan(getApplicationContext());
+                    applyInstalled(result, inst);
+                    final Store.Self self = Store.self();
+                    UpdateNotifier.check(getApplicationContext(), toUpd(result), self);
                     ui.post(new Runnable() {
                         @Override public void run() {
                             apps.clear();
                             apps.addAll(result);
+                            installedApps = inst;
+                            selfInfo = self;
                             subtitleText = apps.size() + " application" + (apps.size() > 1 ? "s" : "")
                                     + " sur GitHub · @" + GITHUB_USER;
                             loadState = "ok";
                             if (!inDetail) showList();
+                            maybeSelfUpdate();
                         }
                     });
                 } catch (final Exception e) {
@@ -270,6 +315,72 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Marque les applications déjà installées et les mises à jour disponibles. */
+    private static void applyInstalled(List<AppItem> list, List<Installed.Entry> inst) {
+        for (AppItem a : list) {
+            Installed.Entry e = Installed.find(a.repo, a.name, inst);
+            if (e != null) {
+                a.installedPkg = e.pkg;
+                a.installedVersion = e.versionName;
+                a.updateAvailable = a.apkUrl != null && !a.version.isEmpty()
+                        && Store.compareVersions(e.versionName, a.version) < 0;
+            } else {
+                a.installedPkg = null;
+                a.installedVersion = "";
+                a.updateAvailable = false;
+            }
+        }
+    }
+
+    private static List<Store.Upd> toUpd(List<AppItem> list) {
+        List<Store.Upd> ups = new ArrayList<>();
+        for (AppItem a : list) {
+            Store.Upd u = new Store.Upd();
+            u.repo = a.repo;
+            u.name = a.name;
+            u.version = a.version;
+            u.hasApk = a.apkUrl != null;
+            ups.add(u);
+        }
+        return ups;
+    }
+
+    private void notifyUpdates() {
+        final List<Store.Upd> ups = toUpd(apps);
+        final Store.Self self = selfInfo;
+        final Context ctx = getApplicationContext();
+        io.execute(new Runnable() {
+            @Override public void run() { UpdateNotifier.check(ctx, ups, self); }
+        });
+    }
+
+    private boolean selfUpdateReady() {
+        return selfInfo != null && selfInfo.hasApk
+                && Store.compareVersions(Store.ownVersion(this), selfInfo.version) < 0;
+    }
+
+    /** Met à jour Laver Store : télécharge le nouvel APK et ouvre l'installateur (une fois par version). */
+    private void maybeSelfUpdate() {
+        if (!selfUpdateReady() || busy) return;
+        String done = getSharedPreferences(UpdateNotifier.PREFS, MODE_PRIVATE).getString("self_prompted", "");
+        if (selfInfo.version.equals(done)) return;
+        getSharedPreferences(UpdateNotifier.PREFS, MODE_PRIVATE).edit().putString("self_prompted", selfInfo.version).apply();
+        toast("Mise à jour de Laver Store en cours…");
+        startSelfUpdate();
+    }
+
+    private void startSelfUpdate() {
+        if (busy || selfInfo == null || !selfInfo.hasApk) return;
+        AppItem upd = new AppItem();
+        upd.repo = Store.SELF_REPO;
+        upd.name = "Laver Store";
+        upd.version = selfInfo.version;
+        upd.apkUrl = selfInfo.apkUrl;
+        upd.apkName = selfInfo.apkName;
+        upd.apkSize = selfInfo.apkSize;
+        startDownload(upd);
+    }
+
     private List<AppItem> fetchApps() throws Exception {
         List<AppItem> result = new ArrayList<>();
         JSONArray repos = new JSONArray(httpGet(API + "/users/" + GITHUB_USER + "/repos?per_page=100&sort=updated"));
@@ -277,6 +388,8 @@ public class MainActivity extends Activity {
             JSONObject r = repos.getJSONObject(i);
             if (r.optBoolean("fork", false)) continue;
             String repo = r.getString("name");
+            // Laver Store ne s'affiche pas dans sa propre liste.
+            if (repo.equalsIgnoreCase(Store.SELF_REPO)) continue;
             String branch = r.optString("default_branch", "main");
             String raw = httpGetOrNull(API + "/repos/" + GITHUB_USER + "/" + repo + "/releases/latest");
             if (raw == null) continue;
@@ -483,13 +596,14 @@ public class MainActivity extends Activity {
         if (app.btn != null && app.apkUrl != null) {
             app.btn.setEnabled(!busy);
             app.btn.setAlpha(busy && !mine ? 0.45f : 1f);
-            String label = "Installer";
+            String label = actionLabel(app);
             if (mine && busy) {
                 label = app.btnIsDetail ? "Téléchargement… " + activePct + " %" : activePct + " %";
             } else if (mine && activeDone) {
-                label = "Réinstaller";
+                label = app.installedPkg != null ? actionLabel(app) : "Réinstaller";
             }
             app.btn.setText(label);
+            styleActionButton(app);
         }
         if (app.bar != null) {
             if (mine && busy) {
@@ -573,6 +687,38 @@ public class MainActivity extends Activity {
         });
         header.addView(refresh);
         root.addView(header);
+
+        if (selfUpdateReady()) {
+            LinearLayout banner = new LinearLayout(this);
+            banner.setOrientation(LinearLayout.HORIZONTAL);
+            banner.setGravity(Gravity.CENTER_VERTICAL);
+            banner.setBackground(rounded(0xFFE6F4EA, dp(16), 0));
+            banner.setPadding(dp(14), dp(10), dp(10), dp(10));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            blp.setMargins(dp(16), dp(2), dp(16), dp(8));
+            TextView bt = new TextView(this);
+            bt.setText("Nouvelle version de Laver Store : v" + selfInfo.version);
+            bt.setTextColor(C_TEXT);
+            bt.setTextSize(13.5f);
+            bt.setTypeface(Typeface.DEFAULT_BOLD);
+            banner.addView(bt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView bu = new TextView(this);
+            bu.setText("Mettre à jour");
+            bu.setTextColor(Color.WHITE);
+            bu.setTextSize(13);
+            bu.setTypeface(Typeface.DEFAULT_BOLD);
+            bu.setBackground(rounded(C_GREEN, dp(18), 0));
+            bu.setPadding(dp(14), dp(8), dp(14), dp(8));
+            bu.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (busy) { toast("Une installation est déjà en cours."); return; }
+                    startSelfUpdate();
+                }
+            });
+            banner.addView(bu);
+            root.addView(banner, blp);
+        }
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -684,6 +830,10 @@ public class MainActivity extends Activity {
             if (mb.length() > 0) mb.append(" · ");
             mb.append("Windows");
         }
+        if (app.installedPkg != null) {
+            if (mb.length() > 0) mb.append(" · ");
+            mb.append(app.updateAvailable ? "Mise à jour disponible" : "Installée");
+        }
         if (mb.length() > 0) {
             TextView meta = new TextView(this);
             meta.setText(mb.toString());
@@ -710,7 +860,7 @@ public class MainActivity extends Activity {
             app.btn.setStateListAnimator(null);
             app.btnIsDetail = false;
             app.btn.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { onInstallClick(app); }
+                @Override public void onClick(View v) { onActionClick(app); }
             });
             top.addView(app.btn, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
@@ -815,6 +965,13 @@ public class MainActivity extends Activity {
         chips.setOrientation(LinearLayout.HORIZONTAL);
         chips.setPadding(0, dp(8), 0, 0);
         int dpTop = 0;
+        if (app.installedPkg != null) {
+            TextView ci = chip(app.updateAvailable
+                    ? "Installée v" + app.installedVersion + " → v" + app.version
+                    : "Installée v" + app.installedVersion);
+            chips.addView(ci);
+            dpTop = 1;
+        }
         if (!app.version.isEmpty()) {
             TextView c = chip("v" + app.version);
             chips.addView(c);
@@ -867,7 +1024,7 @@ public class MainActivity extends Activity {
             app.btn.setStateListAnimator(null);
             app.btnIsDetail = true;
             app.btn.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { onInstallClick(app); }
+                @Override public void onClick(View v) { onActionClick(app); }
             });
             installBox.addView(app.btn, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -925,6 +1082,29 @@ public class MainActivity extends Activity {
             }
             hsv.addView(strip);
             body.addView(hsv, hlp);
+        } else {
+            TextView shotsLabel = label("Captures d'écran");
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dp(26);
+            body.addView(shotsLabel, slp);
+
+            LinearLayout empty = new LinearLayout(this);
+            empty.setOrientation(LinearLayout.HORIZONTAL);
+            empty.setGravity(Gravity.CENTER_VERTICAL);
+            empty.setBackground(rounded(0xFFFAFAFA, dp(16), 0xFFDADCE0));
+            empty.setPadding(dp(14), dp(14), dp(14), dp(14));
+            LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            elp.topMargin = dp(10);
+            empty.addView(iconView(app, dp(44), 13, 19));
+            TextView et = new TextView(this);
+            et.setText("Aucune capture d'écran pour cette application pour le moment.");
+            et.setTextColor(C_MUTED);
+            et.setTextSize(13);
+            et.setPadding(dp(12), 0, 0, 0);
+            empty.addView(et);
+            body.addView(empty, elp);
         }
 
         // Description GitHub (README)
@@ -1037,6 +1217,28 @@ public class MainActivity extends Activity {
     }
 
     // ---------- Installation ----------
+
+    private String actionLabel(AppItem app) {
+        if (app.updateAvailable) return "Mettre à jour";
+        if (app.installedPkg != null) return "Ouvrir";
+        return "Installer";
+    }
+
+    private void styleActionButton(AppItem app) {
+        if (app.btn == null) return;
+        boolean filled = !(app.installedPkg != null && !app.updateAvailable);
+        app.btn.setTextColor(filled ? Color.WHITE : C_GREEN);
+        app.btn.setBackground(rounded(filled ? C_GREEN : 0xFFE6F4EA, dp(app.btnIsDetail ? 26 : 20), 0));
+    }
+
+    /** « Ouvrir » si l'application est installée et à jour, sinon installer ou mettre à jour. */
+    private void onActionClick(AppItem app) {
+        if (app.installedPkg != null && !app.updateAvailable) {
+            if (!Installed.launch(this, app.installedPkg)) toast("Application introuvable sur l'appareil.");
+            return;
+        }
+        onInstallClick(app);
+    }
 
     private void onInstallClick(AppItem app) {
         if (app.apkUrl == null || app.apkName == null) return;
