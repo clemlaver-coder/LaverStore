@@ -28,6 +28,7 @@ const (
 	githubUser = "clemlaver-coder"
 	userAgent  = "LaverStore/1.0"
 	apiBase    = "https://api.github.com"
+	appVersion = "1.1.0"
 )
 
 var errNotFound = errors.New("not found")
@@ -69,6 +70,7 @@ type App struct {
 	Assets      []Asset  `json:"assets"`
 	Readme      string   `json:"readme"`
 	Screenshots []string `json:"screenshots"`
+	Installed   string   `json:"installed"`
 }
 
 // ---------- GitHub ----------
@@ -266,7 +268,8 @@ func fetchApps(force bool) ([]App, error) {
 	sem := make(chan struct{}, 6)
 	var wg sync.WaitGroup
 	for _, r := range repos {
-		if r.Fork {
+		// Laver Store ne s'affiche pas dans sa propre liste.
+		if r.Fork || strings.EqualFold(r.Name, "LaverStore") {
 			continue
 		}
 		wg.Add(1)
@@ -304,23 +307,23 @@ func fetchApps(force bool) ([]App, error) {
 				ch <- nil
 				return
 			}
-		hasReleaseAPK := false
-		for _, a := range assets {
-			if a.Platform == "android" && !strings.Contains(strings.ToLower(a.Name), "debug") {
-				hasReleaseAPK = true
-			}
-		}
-		if hasReleaseAPK {
-			filtered := assets[:0]
+			hasReleaseAPK := false
 			for _, a := range assets {
-				if a.Platform == "android" && strings.Contains(strings.ToLower(a.Name), "debug") {
-					continue
+				if a.Platform == "android" && !strings.Contains(strings.ToLower(a.Name), "debug") {
+					hasReleaseAPK = true
 				}
-				filtered = append(filtered, a)
 			}
-			assets = filtered
-		}
-		sort.SliceStable(assets, func(i, j int) bool { return rankAsset(assets[i]) < rankAsset(assets[j]) })
+			if hasReleaseAPK {
+				filtered := assets[:0]
+				for _, a := range assets {
+					if a.Platform == "android" && strings.Contains(strings.ToLower(a.Name), "debug") {
+						continue
+					}
+					filtered = append(filtered, a)
+				}
+				assets = filtered
+			}
+			sort.SliceStable(assets, func(i, j int) bool { return rankAsset(assets[i]) < rankAsset(assets[j]) })
 			desc := strings.TrimSpace(r.Description)
 			if desc == "" {
 				desc = strings.TrimSpace(rel.Name)
@@ -369,10 +372,212 @@ func fetchApps(force bool) ([]App, error) {
 	return apps, nil
 }
 
+// ---------- Mises à jour et applications installées ----------
+
+// versionNumbers extrait les nombres d'un numéro de version (« v1.2.3 » → [1 2 3]).
+func versionNumbers(v string) []int {
+	var out []int
+	cur, has := 0, false
+	for i := 0; i < len(v); i++ {
+		c := v[i]
+		if c >= '0' && c <= '9' {
+			cur = cur*10 + int(c-'0')
+			has = true
+		} else if has {
+			out = append(out, cur)
+			cur, has = 0, false
+		}
+	}
+	if has {
+		out = append(out, cur)
+	}
+	return out
+}
+
+// compareVersions renvoie -1, 0 ou 1 (« 1.6 » et « 1.6.0 » sont égaux).
+func compareVersions(a, b string) int {
+	x, y := versionNumbers(a), versionNumbers(b)
+	n := len(x)
+	if len(y) > n {
+		n = len(y)
+	}
+	for i := 0; i < n; i++ {
+		var va, vb int
+		if i < len(x) {
+			va = x[i]
+		}
+		if i < len(y) {
+			vb = y[i]
+		}
+		if va != vb {
+			if va < vb {
+				return -1
+			}
+			return 1
+		}
+	}
+	return 0
+}
+
+type SelfInfo struct {
+	Repo            string `json:"repo"`
+	Version         string `json:"version"`
+	Latest          string `json:"latest"`
+	UpdateAvailable bool   `json:"updateAvailable"`
+	ExeName         string `json:"exeName"`
+	ExeURL          string `json:"exeUrl"`
+}
+
+var (
+	selfMu    sync.Mutex
+	selfCache SelfInfo
+	selfTime  time.Time
+)
+
+// fetchSelfInfo regarde la dernière release de Laver Store pour savoir s'il faut se mettre à jour.
+func fetchSelfInfo(force bool) SelfInfo {
+	selfMu.Lock()
+	if !force && selfCache.Version != "" && time.Since(selfTime) < 5*time.Minute {
+		s := selfCache
+		selfMu.Unlock()
+		return s
+	}
+	selfMu.Unlock()
+
+	info := SelfInfo{Repo: "LaverStore", Version: appVersion}
+	var rel ghRelease
+	if err := httpGetJSON(fmt.Sprintf("%s/repos/%s/LaverStore/releases/latest", apiBase, githubUser), &rel); err == nil {
+		info.Latest = cleanVersion(rel.TagName)
+		for _, a := range rel.Assets {
+			lower := strings.ToLower(a.Name)
+			if strings.HasSuffix(lower, ".exe") && strings.Contains(lower, "laverstore") {
+				info.ExeName, info.ExeURL = a.Name, a.BrowserDownloadURL
+				break
+			}
+		}
+		info.UpdateAvailable = info.Latest != "" && compareVersions(appVersion, info.Latest) < 0
+	}
+	selfMu.Lock()
+	selfCache, selfTime = info, time.Now()
+	selfMu.Unlock()
+	return info
+}
+
+var installedMu sync.Mutex
+
+func installedPath() string {
+	dir, err := os.UserConfigDir()
+	if err != nil || dir == "" {
+		dir = os.TempDir()
+	}
+	return filepath.Join(dir, "LaverStore", "installed.json")
+}
+
+func loadInstalled() map[string]string {
+	out := map[string]string{}
+	if data, err := os.ReadFile(installedPath()); err == nil {
+		_ = json.Unmarshal(data, &out)
+	}
+	return out
+}
+
+// markInstalled retient la version d'une application installée par Laver Store.
+func markInstalled(repo, version string) {
+	if repo == "" || version == "" {
+		return
+	}
+	installedMu.Lock()
+	defer installedMu.Unlock()
+	m := loadInstalled()
+	m[repo] = version
+	if err := os.MkdirAll(filepath.Dir(installedPath()), 0o755); err != nil {
+		return
+	}
+	if data, err := json.MarshalIndent(m, "", "  "); err == nil {
+		_ = os.WriteFile(installedPath(), data, 0o644)
+	}
+}
+
+func downloadFile(url, dest string) error {
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", userAgent)
+	client := &http.Client{Timeout: 10 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("GitHub a répondu HTTP %d", resp.StatusCode)
+	}
+	f, err := os.Create(dest)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(f, resp.Body); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+// startSelfUpdate télécharge la nouvelle version, remplace l'exécutable après
+// la fermeture de Laver Store, puis relance l'application.
+func startSelfUpdate(info SelfInfo) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if resolved, rerr := filepath.EvalSymlinks(exe); rerr == nil {
+		exe = resolved
+	}
+	dir := filepath.Join(os.TempDir(), "LaverStore-update")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	newExe := filepath.Join(dir, filepath.Base(info.ExeName))
+	if err := downloadFile(info.ExeURL, newExe); err != nil {
+		return err
+	}
+	script := filepath.Join(dir, "update.cmd")
+	body := "@echo off\r\n" +
+		"setlocal\r\n" +
+		"for /L %%i in (1,1,30) do (\r\n" +
+		"  move /Y \"" + newExe + "\" \"" + exe + "\" >nul 2>&1 && goto done\r\n" +
+		"  ping 127.0.0.1 -n 2 >nul\r\n" +
+		")\r\n" +
+		"goto end\r\n" +
+		":done\r\n" +
+		"start \"\" \"" + exe + "\"\r\n" +
+		":end\r\n" +
+		"del \"%~f0\" >nul 2>&1\r\n"
+	if err := os.WriteFile(script, []byte(body), 0o644); err != nil {
+		return err
+	}
+	if err := exec.Command("cmd", "/c", script).Start(); err != nil {
+		return err
+	}
+	go func() {
+		time.Sleep(500 * time.Millisecond)
+		os.Exit(0)
+	}()
+	return nil
+}
+
+var (
+	repoNameRe   = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}$`)
+	versionTagRe = regexp.MustCompile(`^[0-9A-Za-z._-]{1,32}$`)
+)
+
 // ---------- Jobs d'installation ----------
 
 type Job struct {
 	ID       string `json:"id"`
+	Repo     string `json:"repo"`
+	Version  string `json:"version"`
 	Name     string `json:"name"`
 	State    string `json:"state"` // downloading | launching | done | error
 	Received int64  `json:"received"`
@@ -402,16 +607,16 @@ func getJob(id string) Job {
 	return Job{}
 }
 
-func startJob(url, name, platform, kind string, size int64) Job {
-	job := Job{ID: fmt.Sprintf("%d", time.Now().UnixNano()), Name: name, State: "downloading", Total: size}
+func startJob(url, name, platform, kind string, size int64, repo, version string) Job {
+	job := Job{ID: fmt.Sprintf("%d", time.Now().UnixNano()), Repo: repo, Version: version, Name: name, State: "downloading", Total: size}
 	jobsMu.Lock()
 	jobs[job.ID] = &job
 	jobsMu.Unlock()
-	go runJob(job.ID, url, name, platform, kind)
+	go runJob(job.ID, url, name, platform, kind, repo, version)
 	return job
 }
 
-func runJob(id, url, name, platform, kind string) {
+func runJob(id, url, name, platform, kind, repo, version string) {
 	dir := filepath.Join(os.TempDir(), "LaverStore")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		updateJob(id, func(j *Job) { j.State = "error"; j.Message = "Dossier temporaire: " + err.Error() })
@@ -483,6 +688,9 @@ func runJob(id, url, name, platform, kind string) {
 	if ierr != nil {
 		updateJob(id, func(j *Job) { j.State = "error"; j.Message = "Installation impossible: " + ierr.Error() })
 		return
+	}
+	if platform == "windows" && repo != "" && version != "" {
+		markInstalled(repo, version)
 	}
 	updateJob(id, func(j *Job) { j.State = "done"; j.Message = msg })
 }
@@ -578,7 +786,16 @@ func handler() http.Handler {
 		if apps == nil {
 			apps = []App{}
 		}
-		writeJSON(w, 200, map[string]any{"apps": apps, "os": runtime.GOOS, "user": githubUser})
+		inst := loadInstalled()
+		outApps := make([]App, len(apps))
+		copy(outApps, apps)
+		for i := range outApps {
+			outApps[i].Installed = inst[outApps[i].Repo]
+		}
+		writeJSON(w, 200, map[string]any{
+			"apps": outApps, "os": runtime.GOOS, "user": githubUser,
+			"self": fetchSelfInfo(force), "version": appVersion,
+		})
 	})
 
 	mux.HandleFunc("/api/install", func(w http.ResponseWriter, r *http.Request) {
@@ -592,6 +809,8 @@ func handler() http.Handler {
 			Platform string `json:"platform"`
 			Kind     string `json:"kind"`
 			Size     int64  `json:"size"`
+			Repo     string `json:"repo"`
+			Version  string `json:"version"`
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&body); err != nil {
 			writeJSON(w, 400, map[string]string{"error": "requête invalide"})
@@ -616,8 +835,36 @@ func handler() http.Handler {
 			writeJSON(w, 400, map[string]string{"error": "type refusé"})
 			return
 		}
-		job := startJob(body.URL, base, body.Platform, body.Kind, body.Size)
+		repo, version := strings.TrimSpace(body.Repo), strings.TrimSpace(body.Version)
+		if repo != "" && !repoNameRe.MatchString(repo) {
+			repo = ""
+		}
+		if version != "" && !versionTagRe.MatchString(version) {
+			version = ""
+		}
+		job := startJob(body.URL, base, body.Platform, body.Kind, body.Size, repo, version)
 		writeJSON(w, 200, job)
+	})
+
+	mux.HandleFunc("/api/selfupdate", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "méthode non autorisée"})
+			return
+		}
+		info := fetchSelfInfo(true)
+		if !info.UpdateAvailable || info.ExeURL == "" {
+			writeJSON(w, 200, map[string]any{"ok": false, "message": "Laver Store est déjà à jour."})
+			return
+		}
+		if runtime.GOOS != "windows" {
+			writeJSON(w, 200, map[string]any{"ok": false, "message": "La mise à jour automatique fonctionne sous Windows."})
+			return
+		}
+		if err := startSelfUpdate(info); err != nil {
+			writeJSON(w, 500, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "message": "Mise à jour de Laver Store… L'application redémarre."})
 	})
 
 	mux.HandleFunc("/api/job", func(w http.ResponseWriter, r *http.Request) {
@@ -679,5 +926,15 @@ func main() {
 	url := "http://" + ln.Addr().String() + "/"
 	fmt.Println("Laver Store :", url)
 	openUI(url)
+	// Mise à jour automatique de Laver Store (Windows uniquement).
+	go func() {
+		if runtime.GOOS != "windows" {
+			return
+		}
+		info := fetchSelfInfo(true)
+		if info.UpdateAvailable && info.ExeURL != "" {
+			_ = startSelfUpdate(info)
+		}
+	}()
 	_ = http.Serve(ln, handler())
 }
